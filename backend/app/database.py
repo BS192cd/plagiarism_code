@@ -1,0 +1,31 @@
+from motor.motor_asyncio import AsyncIOMotorClient
+from typing import Optional
+import os
+
+class Database:
+    client: Optional[AsyncIOMotorClient] = None
+    database = None
+
+db = Database()
+
+async def get_database():
+    return db.database
+
+async def connect_to_mongo():
+    """Create database connection"""
+    mongodb_url = os.getenv("MONGODB_URL", "mongodb://admin:password123@localhost:27017/plagiarism_db?authSource=admin")
+    db.client = AsyncIOMotorClient(mongodb_url)
+    db.database = db.client.plagiarism_db
+    
+    # Test connection
+    try:
+        await db.client.admin.command('ping')
+        print("Successfully connected to MongoDB")
+    except Exception as e:
+        print(f"Error connecting to MongoDB: {e}")
+
+async def close_mongo_connection():
+    """Close database connection"""
+    if db.client:
+        db.client.close()
+        print("Disconnected from MongoDB")

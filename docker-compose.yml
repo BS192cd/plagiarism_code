@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: plagiarism_db
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: plagiarism_db
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - plagiarism_network
+
+  backend:
+    build: ./backend
+    container_name: plagiarism_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGODB_URL=mongodb://admin:password123@mongodb:27017/plagiarism_db?authSource=admin
+      - CORS_ORIGINS=http://localhost:3000
+    depends_on:
+      - mongodb
+    networks:
+      - plagiarism_network
+
+  frontend:
+    build: ./frontend
+    container_name: plagiarism_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - plagiarism_network
+
+volumes:
+  mongodb_data:
+
+networks:
+  plagiarism_network:
+    driver: bridge
